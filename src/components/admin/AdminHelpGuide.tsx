@@ -6,7 +6,8 @@ import {
   Tag, Camera, Zap, Calendar, Truck, Globe, Settings, CheckCircle,
   AlertTriangle, Info, Lightbulb, ArrowRight, Star, Shield, Layers,
   Map, Users, DollarSign, Clock, RefreshCw, FileText, ToggleLeft,
-  HelpCircle,
+  HelpCircle, LayoutTemplate, Palette, Eye, Image as ImageIcon,
+  Sparkles, Megaphone, Columns2,
 } from "lucide-react";
 
 interface GuideSection {
@@ -324,6 +325,44 @@ const GUIDE_SECTIONS: GuideSection[] = [
     ],
   },
   {
+    id: "pages", icon: <LayoutTemplate style={{ width: 18 }} />, title: "Custom Pages (Page Builder)", color: "#c084fc",
+    summary: "Create and publish new landing pages (Weddings, Corporate, FAQ, Galleries) with modular sections.",
+    articles: [
+      { id: "pages-1", title: "Creating a New Page & Templates", content: (
+        <div>
+          <p style={{ fontSize: "0.83rem", color: "rgba(255,255,255,0.7)", lineHeight: 1.7, marginBottom: "0.75rem" }}>The <strong style={{ color: "#fff" }}>Custom Pages</strong> tab lets you launch brand-new pages on your website whenever you are ready — without writing any code.</p>
+          <Step num={1}>Open the <strong>Custom Pages</strong> tab in the sidebar.</Step>
+          <Step num={2}>Click <Pill label="+ Create New Page" /> for a blank canvas, or choose a <strong>Quick Template</strong> (<em>Event / Service Landing Page</em>, <em>FAQ Page</em>, or <em>Photo Showcase Page</em>).</Step>
+          <Step num={3}>Enter a <strong>Page Title</strong> (e.g. <em>Weddings &amp; Galas</em>). The <strong>URL Slug</strong> (e.g. <code>/weddings-and-galas</code>) is generated automatically and can be customized.</Step>
+          <Step num={4}>Add an optional <strong>SEO Meta Description</strong> for Google search previews, then customize your sections below.</Step>
+          <Note type="info">System routes like <code>/admin</code>, <code>/inventory</code>, <code>/specials</code>, and <code>/portal</code> are automatically protected so custom pages can never overwrite core pages.</Note>
+        </div>
+      )},
+      { id: "pages-2", title: "Modular Content Sections (7 Block Types)", content: (
+        <div>
+          <p style={{ fontSize: "0.83rem", color: "rgba(255,255,255,0.7)", lineHeight: 1.7, marginBottom: "0.75rem" }}>Every custom page is built from stackable, brand-matched sections that automatically inherit your site&apos;s dark luxury styling and live accent color. Use the <strong>Up/Down arrows</strong> to reorder sections, <strong>Duplicate</strong> to copy a section, or click the section header to collapse it.</p>
+          <Row icon={<LayoutTemplate style={{ width: 15 }} />} title="Hero Banner" desc="Full-width top headline, badge, subheading, optional background image upload, and up to two CTA buttons." />
+          <Row icon={<Columns2 style={{ width: 15 }} />} title="Text + Image Split" desc="Side-by-side story section with your photo on the left or right, plus an optional CTA button." />
+          <Row icon={<FileText style={{ width: 15 }} />} title="Rich Text / Article" desc="Clean formatted paragraphs and bullet lists (start lines with '- ' for checkmarked bullets)." />
+          <Row icon={<Sparkles style={{ width: 15 }} />} title="Feature / Service Cards" desc="2- or 3-column grid of icon cards for highlighting services, packages, or venue perks." />
+          <Row icon={<ImageIcon style={{ width: 15 }} />} title="Photo Gallery" desc="2-, 3-, or 4-column responsive photo grid with direct uploads, captions, and click-to-zoom lightbox." />
+          <Row icon={<HelpCircle style={{ width: 15 }} />} title="FAQ Accordion" desc="Expandable questions and answers to help event hosts before they book." />
+          <Row icon={<Megaphone style={{ width: 15 }} />} title="Call-to-Action Banner" desc="Highlighted conversion card with one-click action presets: #quote (opens Quote Builder), /inventory, /specials, or #contact." />
+          <Note type="tip">Type <code>#quote</code> as any button link to open your interactive Quote Builder modal directly from the new page.</Note>
+        </div>
+      )},
+      { id: "pages-3", title: "Drafts, Previews & Navbar / Footer Links", content: (
+        <div>
+          <p style={{ fontSize: "0.83rem", color: "rgba(255,255,255,0.7)", lineHeight: 1.7, marginBottom: "0.75rem" }}>Control exactly when a page goes live and where its link appears across your website.</p>
+          <Row icon={<Eye style={{ width: 15 }} />} title="Save Draft & Preview" desc="Click Save Draft to store your work privately, then click Preview Draft to view the full rendered page before visitors can see it." />
+          <Row icon={<CheckCircle style={{ width: 15 }} />} title="Save & Publish" desc="Makes the page immediately live at yourdomain.com/your-slug and automatically adds it to /sitemap.xml for Google SEO." />
+          <Row icon={<Globe style={{ width: 15 }} />} title="Navbar & Footer Toggles" desc="Check 'Show link in Top Navbar' and/or 'Show link in Site Footer' (with optional short Nav Label and Nav Order) to wire up navigation automatically." />
+          <Note type="tip">You can also click <strong>Publish / Unpublish</strong> directly from the Custom Pages list view at any time without opening the editor.</Note>
+        </div>
+      )},
+    ],
+  },
+  {
     id: "content", icon: <Globe style={{ width: 18 }} />, title: "Site Content", color: "#22d3ee",
     summary: "Edit your homepage hero text, stats, footer contact info, and about section — no code required.",
     articles: [
@@ -341,8 +380,18 @@ const GUIDE_SECTIONS: GuideSection[] = [
   },
   {
     id: "settings", icon: <Settings style={{ width: 18 }} />, title: "Settings", color: "#94a3b8",
-    summary: "Control admin access passwords, promo codes, and other system-level configuration.",
+    summary: "Customize your brand accent color, admin access password, promo codes, and feature toggles.",
     articles: [
+      { id: "set-0", title: "Site Accent & Brand Color", content: (
+        <div>
+          <p style={{ fontSize: "0.83rem", color: "rgba(255,255,255,0.7)", lineHeight: 1.7, marginBottom: "0.75rem" }}>Personalize the primary accent color across your entire public site — including buttons, badges, price highlights, borders, category pills, and custom pages.</p>
+          <Step num={1}>Go to the <strong>Settings</strong> tab and locate the <strong>Site Accent &amp; Brand Color</strong> card at the top.</Step>
+          <Step num={2}>Click any <strong>Quick Preset</strong> (e.g. Classic Gold, Emerald Prestige, Ruby Luxury, Sapphire Blue) or pick any custom HEX color using the color picker.</Step>
+          <Step num={3}>Preview the live change immediately, then click <Pill label="Save Accent Color" color="#22c55e" /> right inside the card to publish it to all visitors.</Step>
+          <Row icon={<Palette style={{ width: 15 }} />} title="Reset to Classic Gold" desc="Click Reset to Classic Gold (#D4AF37) and save to return to the original Pinstripes palette at any time." />
+          <Note type="tip">You do not need to scroll down to Save All Settings — the dedicated <strong>Save Accent Color</strong> button inside the color card publishes the color immediately.</Note>
+        </div>
+      )},
       { id: "set-1", title: "Changing the Admin Password", content: (
         <div>
           <p style={{ fontSize: "0.83rem", color: "rgba(255,255,255,0.7)", lineHeight: 1.7, marginBottom: "0.75rem" }}>The Settings tab lets you update the admin CMS login password and configure other system-level options.</p>
