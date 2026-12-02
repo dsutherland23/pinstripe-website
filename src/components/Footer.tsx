@@ -58,6 +58,7 @@ export default function Footer({ onOpenQuote, onOpenAbout, onOpenContact }: Foot
   const [phone, setPhone] = useState("(757) 749-3407");
   const [email, setEmail] = useState("pinstripesrentals@gmail.com");
   const [address, setAddress] = useState("Hampton Roads, Virginia");
+  const [customFooterPages, setCustomFooterPages] = useState<Array<{ slug: string; title: string; navLabel?: string }>>([]);
 
   useEffect(() => {
     setMounted(true);
@@ -77,6 +78,17 @@ export default function Footer({ onOpenQuote, onOpenAbout, onOpenContact }: Foot
           if (data.content.footer.phone) setPhone(data.content.footer.phone);
           if (data.content.footer.email) setEmail(data.content.footer.email);
           if (data.content.footer.address) setAddress(data.content.footer.address);
+        }
+      })
+      .catch(() => {});
+
+    fetch(`/api/pages?t=${Date.now()}`, { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && data.success && Array.isArray(data.pages)) {
+          setCustomFooterPages(
+            data.pages.filter((p: { showInFooter?: boolean }) => Boolean(p.showInFooter))
+          );
         }
       })
       .catch(() => {});
@@ -288,6 +300,34 @@ export default function Footer({ onOpenQuote, onOpenAbout, onOpenContact }: Foot
                     </a>
                   </li>
                 ))}
+              {customFooterPages.map((p) => (
+                <li key={p.slug}>
+                  <Link
+                    href={`/${p.slug}`}
+                    style={{
+                      fontFamily: "var(--font-body)",
+                      fontWeight: 650,
+                      fontSize: "0.8rem",
+                      color: "rgba(255,255,255,0.45)",
+                      textDecoration: "none",
+                      transition: "all 0.2s ease",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.25rem",
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.color = "var(--accent-color)";
+                      e.currentTarget.style.transform = "translateX(4px)";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.color = "rgba(255,255,255,0.45)";
+                      e.currentTarget.style.transform = "";
+                    }}
+                  >
+                    {p.navLabel || p.title}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 

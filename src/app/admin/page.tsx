@@ -9,10 +9,11 @@ import {
   X, Save, Star, Package, LayoutGrid, Palette, FileText, BarChart3,
   Phone, Mail, MapPin, Link2, Share2, Menu, Search, Filter,
   ArrowUp, ArrowDown, ToggleLeft, ToggleRight, Image as ImageIcon,
-  CheckCircle, XCircle, Clock, Zap, Download, Copy, Camera, Truck,
+  CheckCircle, XCircle, Clock, Zap, Download, Copy, Camera, Truck, LayoutTemplate,
 } from "lucide-react";
 import DeliveryPricingEngineAdmin from "@/components/admin/DeliveryPricingEngineAdmin";
 import AdminHelpGuide from "@/components/admin/AdminHelpGuide";
+import PageBuilderAdmin from "@/components/admin/PageBuilderAdmin";
 import { COLOR_PRESETS, generateAccentVariables, applyAccentTheme } from "@/lib/theme";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -169,7 +170,7 @@ interface PhotoBoothPackage {
   addons: PackageAddon[];
 }
 
-type TabId = "overview" | "inventory" | "categories" | "packages" | "bookings" | "specials" | "content" | "settings" | "delivery" | "help";
+type TabId = "overview" | "inventory" | "categories" | "packages" | "bookings" | "specials" | "pages" | "content" | "settings" | "delivery" | "help";
 
 function compressImageFile(file: File, maxWidth = 1000, quality = 0.8): Promise<File> {
   return new Promise((resolve) => {
@@ -424,6 +425,7 @@ export default function AdminDashboard() {
   // Settings
   const [savingSettings, setSavingSettings] = useState(false);
   const [savingAccentColor, setSavingAccentColor] = useState(false);
+  const [pagesCount, setPagesCount] = useState(0);
 
   // Content
   const [savingSection, setSavingSection] = useState<string | null>(null);
@@ -1154,6 +1156,7 @@ export default function AdminDashboard() {
     { id: "specials",   label: "Specials",     icon: <Zap size={18} />,      badge: specials.length },
     { id: "bookings",   label: "Bookings",     icon: <Calendar size={18} />, badge: pendingBookings > 0 ? pendingBookings : undefined },
     { id: "delivery",   label: "Delivery Pricing", icon: <Truck size={18} /> },
+    { id: "pages",      label: "Custom Pages", icon: <LayoutTemplate size={18} />, badge: pagesCount > 0 ? pagesCount : undefined },
     { id: "content",    label: "Site Content", icon: <Globe size={18} /> },
     { id: "settings",   label: "Settings",     icon: <Settings size={18} /> },
     { id: "help",       label: "Help & Guide",  icon: <FileText size={18} /> },
@@ -2552,6 +2555,15 @@ export default function AdminDashboard() {
                 </div>
               </div>
             </div>
+          )}
+
+          {/* ── CUSTOM PAGES (MODULAR PAGE BUILDER) TAB ──────────────────── */}
+          {activeTab === "pages" && (
+            <PageBuilderAdmin
+              getCode={getCode}
+              notify={notify}
+              onPagesCountChange={setPagesCount}
+            />
           )}
 
           {/* ── SETTINGS TAB ─────────────────────────────────────────────── */}

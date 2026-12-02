@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
     const imagePath = `/images/uploads/${filename}`;
 
     // Store dataUrl / imagePath in database
-    if (safeItemId && safeItemId !== "new" && !safeItemId.startsWith("special")) {
+    if (safeItemId && safeItemId !== "new" && !safeItemId.startsWith("special") && !safeItemId.startsWith("page")) {
       await updateInventoryItem(safeItemId, { image: dataUrl });
     }
 

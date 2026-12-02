@@ -83,6 +83,7 @@ export default function Navbar({ onOpenQuote, onOpenAbout, onOpenContact }: Navb
   const [specialsEnabled, setSpecialsEnabled] = useState(true);
   const [phone, setPhone] = useState("(757) 749-3407");
   const [rentalSubItems, setRentalSubItems] = useState(DEFAULT_RENTAL_SUB_ITEMS);
+  const [customNavPages, setCustomNavPages] = useState<Array<{ slug: string; title: string; navLabel?: string }>>([]);
   const rentalsRef = useRef<HTMLDivElement>(null);
   const dropdownTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -135,6 +136,18 @@ export default function Navbar({ onOpenQuote, onOpenAbout, onOpenContact }: Navb
       .then((data) => {
         if (data && data.success && data.content?.footer?.phone) {
           setPhone(data.content.footer.phone);
+        }
+      })
+      .catch(() => {});
+
+    // Fetch published custom pages for dynamic navigation links
+    fetch(`/api/pages?t=${Date.now()}`, { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && data.success && Array.isArray(data.pages)) {
+          setCustomNavPages(
+            data.pages.filter((p: { showInNav?: boolean }) => Boolean(p.showInNav))
+          );
         }
       })
       .catch(() => {});
@@ -239,6 +252,11 @@ export default function Navbar({ onOpenQuote, onOpenAbout, onOpenContact }: Navb
     { label: "Rentals",    href: getLinkHref("Rentals", "/inventory"),   desc: "Browse tents, tables & slides" },
     ...(specialsEnabled ? [{ label: "Specials",   href: "/specials",                            desc: "Limited-time deals & packages" }] : []),
     ...(galleryEnabled ? [{ label: "Gallery",    href: getLinkHref("Gallery", "#gallery"),     desc: "Real celebration inspiration" }] : []),
+    ...customNavPages.map((p) => ({
+      label: p.navLabel || p.title,
+      href: `/${p.slug}`,
+      desc: `Explore ${p.title}`,
+    })),
     { label: "My Account", href: "/portal",                              desc: "Sign in, register or track orders" },
     { label: "About",      href: "#about",                               desc: "Our story & premium quality" },
     { label: "Contact",    href: "#contact",                             desc: "Get direct quotes & pricing" },

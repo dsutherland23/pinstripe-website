@@ -1,12 +1,13 @@
 import { MetadataRoute } from "next";
+import { getCustomPages } from "@/lib/db";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://pinstripesrentals.com";
 
   // Base routes
-  const routes = ["", "/privacy-policy", "/terms-and-conditions", "/rental-agreement"];
+  const routes = ["", "/inventory", "/specials", "/privacy-policy", "/terms-and-conditions", "/rental-agreement"];
 
   // Location landing pages
   const cities = [
@@ -29,7 +30,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${baseUrl}${route}`,
       lastModified: new Date(),
       changeFrequency: route === "" ? "weekly" : "monthly",
-      priority: route === "" ? 1.0 : 0.5,
+      priority: route === "" ? 1.0 : 0.6,
     });
   });
 
@@ -42,6 +43,21 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     });
   });
+
+  // Add published custom pages from the Page Builder
+  try {
+    const customPages = await getCustomPages(true);
+    customPages.forEach((page) => {
+      sitemapEntries.push({
+        url: `${baseUrl}/${page.slug}`,
+        lastModified: page.updatedAt ? new Date(page.updatedAt) : new Date(),
+        changeFrequency: "weekly",
+        priority: 0.75,
+      });
+    });
+  } catch {
+    // Ignore DB errors during sitemap generation
+  }
 
   return sitemapEntries;
 }

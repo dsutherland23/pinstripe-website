@@ -1,9 +1,12 @@
 import mysql from "mysql2/promise";
 import { mockInventory, RentalItem } from "@/data/mockInventory";
 import { DeliveryEngineConfig, DeliveryAuditLog } from "@/types/delivery";
+import type { CustomPage, PageBlock } from "@/types/pages";
 import { config } from "dotenv";
 import path from "path";
 import fs from "fs";
+
+export type { CustomPage, PageBlock };
 
 // Load environment variables in production since standalone Next.js does not load .env files automatically
 config({ path: path.resolve(process.cwd(), ".env.local") });
@@ -405,6 +408,23 @@ export async function initDb(): Promise<void> {
         enabled        TINYINT(1)    NOT NULL DEFAULT 1,
         featured       TINYINT(1)    NOT NULL DEFAULT 0,
         \`order\`        INT           NOT NULL DEFAULT 0
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `);
+
+    await conn.query(`
+      CREATE TABLE IF NOT EXISTS custom_pages (
+        id               VARCHAR(64)  NOT NULL PRIMARY KEY,
+        slug             VARCHAR(128) NOT NULL UNIQUE,
+        title            VARCHAR(255) NOT NULL,
+        meta_description TEXT,
+        status           ENUM('draft','published') NOT NULL DEFAULT 'draft',
+        show_in_nav      TINYINT(1)   NOT NULL DEFAULT 0,
+        show_in_footer   TINYINT(1)   NOT NULL DEFAULT 0,
+        nav_label        VARCHAR(128),
+        nav_order        INT          NOT NULL DEFAULT 0,
+        blocks           LONGTEXT     NOT NULL,
+        created_at       VARCHAR(64)  NOT NULL,
+        updated_at       VARCHAR(64)  NOT NULL
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     `);
 
@@ -842,6 +862,7 @@ const fallbackStore = {
       ]
     }
   ] as PhotoBoothPackage[],
+  pages: [] as CustomPage[],
 };
 
 // Resolve persistent JSON fallback path (prevents git push deployments from wiping live CMS edits)
@@ -883,6 +904,7 @@ try {
     if (parsed.messages) fallbackStore.messages = parsed.messages;
     if (parsed.specials) fallbackStore.specials = parsed.specials;
     if (parsed.packages && Array.isArray(parsed.packages) && parsed.packages.length > 0) fallbackStore.packages = parsed.packages;
+    if (parsed.pages && Array.isArray(parsed.pages)) fallbackStore.pages = parsed.pages;
     if (parsed.deliveryConfig) fallbackStore.deliveryConfig = parsed.deliveryConfig;
     if (parsed.deliveryAuditLogs) fallbackStore.deliveryAuditLogs = parsed.deliveryAuditLogs;
     console.log("💾 Loaded fallback database from persistent JSON file:", activeDbPath);
@@ -2125,5 +2147,190 @@ export async function rollbackDeliveryConfig(
     ipAddress
   );
 }
+
+// ─── Custom Pages (Modular Page Builder) ─────────────────────────────────────
+
+interface CustomPageRow {
+  id: string;
+  slug: string;
+  title: string;
+  meta_description: string | null;
+  status: "draft" | "published";
+  show_in_nav: number;
+  show_in_footer: number;
+  nav_label: string | null;
+  nav_order: number;
+  blocks: string | PageBlock[];
+  created_at: string;
+  updated_at: string;
+}
+
+function rowToCustomPage(r: CustomPageRow): CustomPage {
+  let blocks: PageBlock[] = [];
+  if (Array.isArray(r.blocks)) {
+    blocks = r.blocks;
+  } else if (typeof r.blocks === "string") {
+    try {
+      const parsed = JSON.parse(r.blocks);
+      if (Array.isArray(parsed)) blocks = parsed;
+    } catch {
+      blocks = [];
+    }
+  }
+  return {
+    id: r.id,
+    slug: r.slug,
+    title: r.title,
+    metaDescription: r.meta_description || "",
+    status: r.status === "published" ? "published" : "draft",
+    showInNav: Boolean(r.show_in_nav),
+    showInFooter: Boolean(r.show_in_footer),
+    navLabel: r.nav_label || "",
+    navOrder: Number(r.nav_order) || 0,
+    blocks,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+export async function getCustomPages(publishedOnly = false): Promise<CustomPage[]> {
+  try {
+    await ensureInit();
+    const sql = publishedOnly
+      ? "SELECT * FROM custom_pages WHERE status = 'published' ORDER BY nav_order ASC, created_at DESC"
+      : "SELECT * FROM custom_pages ORDER BY nav_order ASC, updated_at DESC";
+    const rows = await query<CustomPageRow>(sql);
+    return rows.map(rowToCustomPage);
+  } catch (err) {
+    console.warn("⚠️ Database unavailable for getCustomPages. Using in-memory fallback.", err);
+    const list = fallbackStore.pages || [];
+    const filtered = publishedOnly ? list.filter((p) => p.status === "published") : list;
+    return [...filtered].sort((a, b) => (a.navOrder || 0) - (b.navOrder || 0));
+  }
+}
+
+export async function getCustomPageBySlug(slug: string): Promise<CustomPage | null> {
+  const normalized = slug.toLowerCase().trim();
+  try {
+    await ensureInit();
+    const rows = await query<CustomPageRow>(
+      "SELECT * FROM custom_pages WHERE slug = ? LIMIT 1",
+      [normalized]
+    );
+    if (!rows.length) return null;
+    return rowToCustomPage(rows[0]);
+  } catch (err) {
+    console.warn("⚠️ Database unavailable for getCustomPageBySlug. Using in-memory fallback.", err);
+    return (fallbackStore.pages || []).find((p) => p.slug.toLowerCase() === normalized) || null;
+  }
+}
+
+export async function getCustomPageById(id: string): Promise<CustomPage | null> {
+  try {
+    await ensureInit();
+    const rows = await query<CustomPageRow>(
+      "SELECT * FROM custom_pages WHERE id = ? LIMIT 1",
+      [id]
+    );
+    if (!rows.length) return null;
+    return rowToCustomPage(rows[0]);
+  } catch (err) {
+    console.warn("⚠️ Database unavailable for getCustomPageById. Using in-memory fallback.", err);
+    return (fallbackStore.pages || []).find((p) => p.id === id) || null;
+  }
+}
+
+export async function createCustomPage(page: CustomPage): Promise<CustomPage> {
+  try {
+    await ensureInit();
+    await query(
+      `INSERT INTO custom_pages
+        (id, slug, title, meta_description, status, show_in_nav, show_in_footer, nav_label, nav_order, blocks, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        page.id,
+        page.slug,
+        page.title,
+        page.metaDescription || "",
+        page.status,
+        page.showInNav ? 1 : 0,
+        page.showInFooter ? 1 : 0,
+        page.navLabel || "",
+        page.navOrder || 0,
+        JSON.stringify(page.blocks || []),
+        page.createdAt,
+        page.updatedAt,
+      ]
+    );
+    return page;
+  } catch (err) {
+    console.warn("⚠️ Database unavailable for createCustomPage. Using in-memory fallback.", err);
+    if (!fallbackStore.pages) fallbackStore.pages = [];
+    fallbackStore.pages.push(page);
+    saveFallbackStore();
+    return page;
+  }
+}
+
+export async function updateCustomPage(
+  id: string,
+  updates: Partial<CustomPage>
+): Promise<CustomPage | null> {
+  const now = new Date().toISOString();
+  try {
+    await ensureInit();
+    const setClauses: string[] = [];
+    const values: unknown[] = [];
+
+    if (updates.slug !== undefined) { setClauses.push("slug = ?"); values.push(updates.slug); }
+    if (updates.title !== undefined) { setClauses.push("title = ?"); values.push(updates.title); }
+    if (updates.metaDescription !== undefined) { setClauses.push("meta_description = ?"); values.push(updates.metaDescription); }
+    if (updates.status !== undefined) { setClauses.push("status = ?"); values.push(updates.status); }
+    if (updates.showInNav !== undefined) { setClauses.push("show_in_nav = ?"); values.push(updates.showInNav ? 1 : 0); }
+    if (updates.showInFooter !== undefined) { setClauses.push("show_in_footer = ?"); values.push(updates.showInFooter ? 1 : 0); }
+    if (updates.navLabel !== undefined) { setClauses.push("nav_label = ?"); values.push(updates.navLabel); }
+    if (updates.navOrder !== undefined) { setClauses.push("nav_order = ?"); values.push(updates.navOrder); }
+    if (updates.blocks !== undefined) { setClauses.push("blocks = ?"); values.push(JSON.stringify(updates.blocks)); }
+
+    setClauses.push("updated_at = ?");
+    values.push(now);
+    values.push(id);
+
+    await query(`UPDATE custom_pages SET ${setClauses.join(", ")} WHERE id = ?`, values);
+    const rows = await query<CustomPageRow>("SELECT * FROM custom_pages WHERE id = ?", [id]);
+    if (!rows.length) return null;
+    return rowToCustomPage(rows[0]);
+  } catch (err) {
+    console.warn("⚠️ Database unavailable for updateCustomPage. Using in-memory fallback.", err);
+    if (!fallbackStore.pages) fallbackStore.pages = [];
+    const idx = fallbackStore.pages.findIndex((p) => p.id === id);
+    if (idx === -1) return null;
+    fallbackStore.pages[idx] = {
+      ...fallbackStore.pages[idx],
+      ...updates,
+      updatedAt: now,
+    };
+    saveFallbackStore();
+    return fallbackStore.pages[idx];
+  }
+}
+
+export async function deleteCustomPage(id: string): Promise<boolean> {
+  try {
+    await ensureInit();
+    const result = await query("DELETE FROM custom_pages WHERE id = ?", [id]);
+    const r = result as any;
+    return r.affectedRows !== undefined ? r.affectedRows > 0 : true;
+  } catch (err) {
+    console.warn("⚠️ Database unavailable for deleteCustomPage. Using in-memory fallback.", err);
+    if (!fallbackStore.pages) return false;
+    const before = fallbackStore.pages.length;
+    fallbackStore.pages = fallbackStore.pages.filter((p) => p.id !== id);
+    const affected = fallbackStore.pages.length < before;
+    if (affected) saveFallbackStore();
+    return affected;
+  }
+}
+
 
 
